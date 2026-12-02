@@ -75,6 +75,8 @@ export async function runCodeValidation(
   supabase: TypedSupabase,
   kioskId: string,
   rawCode: string,
+  /** Locker config code already loaded with the kiosk; undefined = read it here. */
+  knownAdminCode?: string | null,
 ): Promise<ValidationResult> {
   const clean = normalizeCode(rawCode);
   const now = nowIso();
@@ -88,9 +90,13 @@ export async function runCodeValidation(
   const resolve = async (): Promise<ValidationResult> => {
     // The locker's configuration code is never a key code.
     {
-      const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
-      const { data: cfg } = await admin.from("kiosks").select("admin_code").eq("id", kioskId).maybeSingle();
-      if (cfg?.admin_code && cfg.admin_code === clean) throw new Error("Código reservado para configuración del locker");
+      let adminCode = knownAdminCode;
+      if (adminCode === undefined) {
+        const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+        const { data: cfg } = await admin.from("kiosks").select("admin_code").eq("id", kioskId).maybeSingle();
+        adminCode = cfg?.admin_code ?? null;
+      }
+      if (adminCode && adminCode === clean) throw new Error("Código reservado para configuración del locker");
     }
     // Monthly operations are serialized at the point in one database transaction.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -99,10 +105,14 @@ export async function runCodeValidation(
     });
     if (monthlyError) throw new Error(monthlyError.message);
     if (monthly && typeof monthly === "object" && !Array.isArray(monthly)) {
-      const result = monthly as { action: string; position: number | null; bookingRef: string | null; keyId: string };
+      const result = monthly as { action: string; position: number | null; bookingRef: string | null; keyId: string; role?: string };
       logKeyId = result.keyId;
-      const { data: monthlyKey } = await supabaseAdmin.from("keys").select("deposit_code").eq("id", result.keyId).maybeSingle();
-      logRole = codesMatch(monthlyKey?.deposit_code ?? null, clean) ? "host" : "guest";
+      if (result.role === "host" || result.role === "guest") {
+        logRole = result.role;
+      } else {
+        const { data: monthlyKey } = await supabaseAdmin.from("keys").select("deposit_code").eq("id", result.keyId).maybeSingle();
+        logRole = codesMatch(monthlyKey?.deposit_code ?? null, clean) ? "host" : "guest";
+      }
       movementLogged = true;
       return { action: result.action, position: result.position, bookingRef: result.bookingRef };
     }

@@ -7,7 +7,7 @@ const host = "00000000-0000-4000-8000-000000000020";
 const key = "00000000-0000-4000-8000-000000000030";
 let db: PGlite;
 type Stay = { id: string; status: string; locker_position: number; pickup_code: string; return_code: string; reusable: boolean; deposited_at: string | null };
-const validate = (code: string) => db.query<{ result: { action: string; position: number } }>("select public.validate_monthly_code($1,$2) as result", [point, code]);
+const validate = (code: string) => db.query<{ result: { action: string; position: number; role?: string } }>("select public.validate_monthly_code($1,$2) as result", [point, code]);
 const stays = async () => (await db.query<Stay>("select * from public.key_exchanges order by created_at,id")).rows;
 
 beforeAll(async () => {
@@ -28,6 +28,7 @@ beforeAll(async () => {
   await db.exec(readFileSync(new URL("../../drizzle/migrations/0006_boarding_pass_end_time.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../../drizzle/migrations/0009_enabled_locker_positions.sql", import.meta.url), "utf8").replaceAll("now()", "public.test_clock()"));
   await db.exec(readFileSync(new URL("../../drizzle/migrations/0011_host_redeposit_monthly_key.sql", import.meta.url), "utf8").replaceAll("now()", "public.test_clock()"));
+  await db.exec(readFileSync(new URL("../../drizzle/migrations/0013_monthly_code_returns_role.sql", import.meta.url), "utf8").replaceAll("now()", "public.test_clock()"));
 }, 30000);
 beforeEach(async () => {
   await db.exec("set test.clock=''");
@@ -39,6 +40,11 @@ beforeEach(async () => {
 afterAll(async () => { await db?.close(); });
 
 describe("ciclo mensual real en PostgreSQL", () => {
+  it("informa el rol: anfitrión con código fijo, huésped con su código", async () => {
+    expect((await validate("015589")).rows[0]?.result.role).toBe("host");
+    expect((await validate("393496")).rows[0]?.result.role).toBe("guest");
+    expect((await validate("015589")).rows[0]?.result.role).toBe("host");
+  });
   it("el depósito sortea el casillero entre los libres", async () => {
     const seen = new Set<number>();
     for (let i = 0; i < 12; i += 1) {

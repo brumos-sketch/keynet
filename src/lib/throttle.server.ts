@@ -18,13 +18,28 @@ async function read(key: string): Promise<ThrottleState | null> {
   return data ?? null;
 }
 
-/** Throws ThrottledError when any key is currently locked. */
-export async function assertNotLocked(keys: string[]) {
-  const now = new Date();
+/** Reads several throttle rows in one query. */
+export async function readMany(keys: string[]): Promise<Map<string, ThrottleState>> {
+  const db = await admin();
+  const { data } = await db.from("security_throttle").select("key, failures, locked_until, updated_at").in("key", keys);
+  const map = new Map<string, ThrottleState>();
+  for (const row of data ?? []) map.set(row.key, row);
+  return map;
+}
+
+/** Throws ThrottledError when any key in the already-read rows is locked (checked in key order). */
+export function assertRowsNotLocked(rows: Map<string, ThrottleState>, keys: string[], now = new Date()) {
   for (const key of keys) {
-    const s = lockedSeconds(await read(key), now);
+    const s = lockedSeconds(rows.get(key) ?? null, now);
     if (s > 0) throw new ThrottledError(s);
   }
+}
+
+/** Throws ThrottledError when any key is currently locked. Returns the rows read. */
+export async function assertNotLocked(keys: string[]) {
+  const rows = await readMany(keys);
+  assertRowsNotLocked(rows, keys);
+  return rows;
 }
 
 export async function recordFailure(entries: Array<[string, ThrottleRule]>) {
@@ -37,6 +52,7 @@ export async function recordFailure(entries: Array<[string, ThrottleRule]>) {
 }
 
 export async function clearFailures(keys: string[]) {
+  if (keys.length === 0) return;
   const db = await admin();
   await db.from("security_throttle").delete().in("key", keys);
 }

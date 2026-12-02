@@ -32,7 +32,7 @@ export async function resolveDeviceByBearer(headers: Headers, type: "locker" | "
   const { hashLockerKey } = await import("@/lib/locker-key");
   const { data: kiosk } = await supabaseAdmin
     .from("kiosks")
-    .select("id, name, address, positions, is_24h, schedule, access_code")
+    .select("id, name, address, positions, is_24h, schedule, access_code, admin_code")
     .eq("point_type", type)
     .eq("api_key_hash", await hashLockerKey(token))
     .maybeSingle();

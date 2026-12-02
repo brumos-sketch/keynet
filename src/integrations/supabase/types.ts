@@ -33,6 +33,7 @@ export type Database = {
           valid_from: string | null
           valid_to: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -96,6 +97,7 @@ export type Database = {
           role: string | null
           timestamp: string
         }
+        ComputedFields: never
         Insert: {
           action?: string | null
           code_id?: string | null
@@ -133,6 +135,7 @@ export type Database = {
           phone: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -174,6 +177,7 @@ export type Database = {
           plan: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -221,6 +225,7 @@ export type Database = {
           phone: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -269,6 +274,7 @@ export type Database = {
           reusable: boolean
           status: string
         }
+        ComputedFields: never
         Insert: {
           booking_ref: string
           check_in?: string | null
@@ -342,6 +348,7 @@ export type Database = {
           status: string
           subscription_type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deposit_code?: string | null
@@ -409,8 +416,9 @@ export type Database = {
           photo_url: string | null
           point_type: string
           positions: number
-          schedule: Json
+          schedule: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           access_code: string
           address?: string | null
@@ -434,7 +442,7 @@ export type Database = {
           photo_url?: string | null
           point_type?: string
           positions?: number
-          schedule?: Json
+          schedule?: NonNullable<Json>
         }
         Update: {
           access_code?: string
@@ -459,7 +467,7 @@ export type Database = {
           photo_url?: string | null
           point_type?: string
           positions?: number
-          schedule?: Json
+          schedule?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -485,6 +493,7 @@ export type Database = {
           issued_key_hash: string | null
           kiosk_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acknowledged_at?: string | null
           approved_at?: string | null
@@ -531,6 +540,7 @@ export type Database = {
           read: boolean
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_ref?: string | null
           created_at?: string
@@ -571,6 +581,7 @@ export type Database = {
           subtitle: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           created_at?: string
@@ -607,6 +618,7 @@ export type Database = {
           status: string
           total: number | null
         }
+        ComputedFields: never
         Insert: {
           commission_percent?: number | null
           created_at?: string
@@ -650,6 +662,7 @@ export type Database = {
           start_date: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           discount_percent?: number
@@ -692,6 +705,7 @@ export type Database = {
           payout_alias: string | null
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -735,6 +749,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -769,6 +784,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -800,6 +816,7 @@ export type Database = {
           locked_until: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           failures?: number
           key: string
@@ -821,6 +838,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -844,6 +862,7 @@ export type Database = {
           name: string | null
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           created_at?: string
@@ -903,7 +922,10 @@ export type Database = {
         }
         Returns: string
       }
-      expire_one_use_exchanges: { Args: never; Returns: undefined }
+      expire_one_use_exchanges: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -911,17 +933,17 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       locker_enrollment_limit: {
         Args: { _key: string; _limit: number; _seconds: number }
         Returns: boolean
       }
-      my_associate_id: { Args: never; Returns: string }
-      my_host_id: { Args: never; Returns: string }
-      my_kiosk_id: { Args: never; Returns: string }
+      my_associate_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_host_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_kiosk_id: { Args: Record<PropertyKey, never>; Returns: string }
       revoke_point_device: { Args: { _kiosk_id: string }; Returns: undefined }
       search_kiosks_public: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           address: string
           category: string
