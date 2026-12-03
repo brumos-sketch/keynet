@@ -30,7 +30,7 @@ import {
 } from "@/lib/pasallave";
 import { cn } from "@/lib/utils";
 import { AddressAutocomplete } from "@/components/pasallave/address-autocomplete";
-import { formatDistance, haversineKm } from "@/lib/geo";
+import { formatDistance, haversineKm, nearestPoints, shouldOfferPointRequest } from "@/lib/geo";
 
 const STEPS = ["Llave", "Punto", "Plan", "Confirmar"] as const;
 
@@ -137,16 +137,32 @@ export function NewKeyWizard({
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const address = form.propertyName.trim();
 
-  const nearest = useMemo(() => {
-    if (!coords) return null;
-    let best: { kiosk: NonNullable<typeof kiosks>[number]; km: number } | null = null;
-    for (const k of kiosks ?? []) {
-      if (k.lat == null || k.lng == null) continue;
-      const km = haversineKm(coords.lat, coords.lng, k.lat, k.lng);
-      if (!best || km < best.km) best = { kiosk: k, km };
-    }
-    return best;
-  }, [coords, kiosks]);
+  const nearby = useMemo(
+    () => (coords ? nearestPoints(coords, kiosks ?? [], 3) : []),
+    [coords, kiosks],
+  );
+  const offerRequest = !!coords && shouldOfferPointRequest(nearby[0]?.km);
+  const [requestedFor, setRequestedFor] = useState<string | null>(null);
+  const coordsKey = coords ? `${coords.lat},${coords.lng}` : null;
+  const requestPoint = useMutation({
+    mutationFn: async () => {
+      if (!coords) throw new Error("Elegí una dirección sugerida.");
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Iniciá sesión para solicitar un punto.");
+      const { error } = await supabase.from("point_requests").insert({
+        user_id: auth.user.id,
+        host_id: hostId,
+        address,
+        lat: coords.lat,
+        lng: coords.lng,
+        nearest_kiosk_id: nearby[0]?.point.id ?? null,
+        nearest_km: nearby[0]?.km ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => setRequestedFor(coordsKey),
+    onError: (e: Error) => toast.error(e.message),
+  });
   const canContinue =
     (step === 0 && form.name.trim().length >= 2) ||
     (step === 1 && !!form.kioskId) ||
@@ -207,7 +223,7 @@ export function NewKeyWizard({
       <DialogTrigger asChild>
         <Button className="rounded-xl">Nueva llave</Button>
       </DialogTrigger>
-      <DialogContent className="rounded-2xl sm:max-w-[560px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle>Alta de llave</DialogTitle>
         </DialogHeader>
@@ -258,39 +274,64 @@ export function NewKeyWizard({
                   onSelect={(s) => setCoords({ lat: s.lat, lng: s.lng })}
                 />
               </div>
-              {address.length >= 3 && (
-                <div className="rounded-xl border border-gray-100 p-3">
-                  {!nearest && (
-                    <p className="text-sm text-gray-500">
-                      Elegí una dirección sugerida para ver el punto más cercano.
+              {address.length >= 3 && !coords && (
+                <p className="rounded-xl border border-gray-100 p-3 text-sm text-gray-500">
+                  Elegí una dirección sugerida para ver los puntos más cercanos.
+                </p>
+              )}
+              {coords && offerRequest && (
+                <div className="rounded-xl border border-orange-200 bg-orange-50 p-3">
+                  {requestedFor === coordsKey ? (
+                    <p className="flex items-start gap-2 text-sm text-foreground">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                      <span>
+                        <span className="font-semibold">¡Registramos tu pedido!</span> Te avisaremos
+                        cuando haya un punto cerca de tu propiedad. Mientras tanto, podés elegir uno
+                        de estos puntos.
+                      </span>
                     </p>
-                  )}
-                  {nearest && (
+                  ) : (
                     <>
-                      <p className="text-xs tracking-wide text-gray-500 uppercase">
-                        Punto más cercano
-                      </p>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-foreground">{nearest.kiosk.name}</span>
-                        <Pill tone="info">{formatDistance(nearest.km)}</Pill>
-                      </div>
-                      <p className="text-sm text-gray-500">{formatAddress(nearest.kiosk.address) || "—"}</p>
-                      <p className="text-xs text-gray-500">
-                        {describeSchedule(
-                          nearest.kiosk.is_24h,
-                          (nearest.kiosk.schedule as KioskSchedule | null) ?? null,
-                        )}
+                      <p className="text-sm text-foreground">
+                        No hay puntos a menos de 500 m de esta dirección.
                       </p>
                       <Button
-                        variant="outline"
                         size="sm"
                         className="mt-2 rounded-xl"
-                        onClick={() => setForm({ ...form, kioskId: nearest.kiosk.id })}
+                        disabled={requestPoint.isPending}
+                        onClick={() => requestPoint.mutate()}
                       >
-                        {form.kioskId === nearest.kiosk.id ? "Punto elegido" : "Elegir este punto"}
+                        {requestPoint.isPending ? "Enviando…" : "Solicitar punto en esta zona"}
                       </Button>
                     </>
                   )}
+                </div>
+              )}
+              {coords && nearby.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs tracking-wide text-gray-500 uppercase">
+                    Puntos más cercanos
+                  </p>
+                  {nearby.map(({ point: k, km }) => (
+                    <div key={k.id} className="rounded-xl border border-gray-100 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate font-medium text-foreground">{k.name}</span>
+                        <Pill tone="info">{formatDistance(km)}</Pill>
+                      </div>
+                      <p className="text-sm text-gray-500">{formatAddress(k.address) || "—"}</p>
+                      <p className="text-xs text-gray-500">
+                        {describeSchedule(k.is_24h, (k.schedule as KioskSchedule | null) ?? null)}
+                      </p>
+                      <Button
+                        variant={form.kioskId === k.id ? "default" : "outline"}
+                        size="sm"
+                        className="mt-2 rounded-xl"
+                        onClick={() => setForm({ ...form, kioskId: k.id })}
+                      >
+                        {form.kioskId === k.id ? "Punto elegido" : "Elegir este punto"}
+                      </Button>
+                    </div>
+                  ))}
                 </div>
               )}
             </>

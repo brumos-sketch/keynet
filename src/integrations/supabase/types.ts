@@ -651,6 +651,61 @@ export type Database = {
           },
         ]
       }
+      point_requests: {
+        Row: {
+          address: string
+          created_at: string
+          host_id: string | null
+          id: string
+          lat: number
+          lng: number
+          nearest_kiosk_id: string | null
+          nearest_km: number | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          host_id?: string | null
+          id?: string
+          lat: number
+          lng: number
+          nearest_kiosk_id?: string | null
+          nearest_km?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          host_id?: string | null
+          id?: string
+          lat?: number
+          lng?: number
+          nearest_kiosk_id?: string | null
+          nearest_km?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "point_requests_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "hosts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "point_requests_nearest_kiosk_id_fkey"
+            columns: ["nearest_kiosk_id"]
+            isOneToOne: false
+            referencedRelation: "kiosks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pro_agreements: {
         Row: {
           created_at: string

@@ -16,3 +16,4 @@
 - Share stay-code edit eligibility between the host UI and server validator. Why: the edit action must match the operation allowed for each plan and stay state.
 - Interpret access-code date/time windows in Argentina local time across SQL and server validation. Why: UTC comparisons can open a compartment outside the user's chosen hours.
 - Use the shared movement-history formatter for histories and movement notifications, preserving recorded actors and marking missing attribution explicitly. Why: display must not omit actions or invent traceability.
+- Nearby-point threshold and top-N selection live in src/lib/geo.ts (NEAR_POINT_MAX_KM, nearestPoints, shouldOfferPointRequest); point requests use the signed-in user's identity, no contact form. Why: one rule for wizard and tests.
