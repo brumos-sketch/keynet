@@ -100,9 +100,13 @@ export function NewKeyWizard({
   });
 
 
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [requestedFor, setRequestedFor] = useState<string | null>(null);
+
   const reset = () => {
     setStep(0);
-    setForm({ name: "", propertyName: "", kioskId: preselectedKioskId ?? "", plan: forcePro ? "pro" : "one_use" });
+    setForm({ name: "", propertyName: "", kioskId: preselectedKioskId ?? "", plan: forcePro ? "pro" : "one_use" });    setCoords(null);
+    setRequestedFor(null);
   };
 
   const mutation = useMutation({
@@ -134,7 +138,6 @@ export function NewKeyWizard({
 
   const chosenKiosk = (kiosks ?? []).find((k) => k.id === form.kioskId);
 
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const address = form.propertyName.trim();
 
   const nearby = useMemo(
@@ -142,7 +145,6 @@ export function NewKeyWizard({
     [coords, kiosks],
   );
   const offerRequest = !!coords && shouldOfferPointRequest(nearby[0]?.km);
-  const [requestedFor, setRequestedFor] = useState<string | null>(null);
   const coordsKey = coords ? `${coords.lat},${coords.lng}` : null;
   const requestPoint = useMutation({
     mutationFn: async () => {
