@@ -1,6 +1,12 @@
 # Pro code counter
 - [x] Load active Pro code counts when a key opens and verify the tab updates without being clicked first.
 
+# Security corrections
+- [x] Remove host deposit secrets from public boarding-pass responses, including direct database calls.
+- [x] Restrict internal procedure execution and direct waitlist insertion; preserve public validated submissions.
+- [x] Verify database permissions, regression tests and public pass rendering.
+- [x] Enable leaked-password protection for new registrations and password changes.
+
 # Device pairing
 - [x] Show recorded roles beside all history actions and normalize movement notifications.
 - [x] Generate random LK-ABC-123 / PT-ABC-123 codes with ten-minute approval.

@@ -17,3 +17,4 @@
 - Interpret access-code date/time windows in Argentina local time across SQL and server validation. Why: UTC comparisons can open a compartment outside the user's chosen hours.
 - Use the shared movement-history formatter for histories and movement notifications, preserving recorded actors and marking missing attribution explicitly. Why: display must not omit actions or invent traceability.
 - Nearby-point threshold and top-N selection live in src/lib/geo.ts (NEAR_POINT_MAX_KM, nearestPoints, shouldOfferPointRequest); point requests use the signed-in user's identity, no contact form. Why: one rule for wizard and tests.
+- Public boarding passes use an explicit safe-field projection and their database RPC returns NULL for deposit_code; internal procedures are service-only and waitlist writes go through validated server submissions. Why: direct Data API calls must not bypass secret filtering or submission validation.

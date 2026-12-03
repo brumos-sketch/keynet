@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { generateBookingRef, generateExchangeCode, isKeyInLocker, pickFreePosition } from "@/lib/pasallave";
 import { sendPushToUser } from "@/lib/push.server";
 import { canEditStayCode, stayCodeEditSchema } from "@/lib/stay-code-policy";
+import { publicBoardingPass } from "@/lib/boarding-pass-public";
 
 type TypedSupabase = SupabaseClient<Database>;
 
@@ -734,7 +735,6 @@ export type BoardingPass = {
   booking_ref: string;
   status: string;
   locker_position: number;
-  deposit_code: string;
   pickup_code: string | null;
   pickup_time: string | null;
   pickup_until: string | null;
@@ -767,7 +767,7 @@ export const getBoardingPass = createServerFn({ method: "GET" })
     const { data: validity, error } = await supabasePublic.rpc("boarding_pass_validity", { _ref: data.ref });
     if (error) throw new Error(error.message);
     const until = validity && typeof validity === "object" && !Array.isArray(validity) ? validity["pickup_until"] : null;
-    return { pass: { ...pass, pickup_until: typeof until === "string" ? until : null } };
+    return { pass: { ...publicBoardingPass(pass), pickup_until: typeof until === "string" ? until : null } };
   });
 
 export const joinWaitlist = createServerFn({ method: "POST" })
@@ -775,15 +775,16 @@ export const joinWaitlist = createServerFn({ method: "POST" })
     z
       .object({
         address: z.string().trim().min(3).max(200),
-        email: z.string().trim().email(),
+        email: z.string().trim().email().max(255),
         name: z.string().trim().max(80).optional().nullable(),
         phone: z.string().trim().max(40).optional().nullable(),
       })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const supabasePublic = publicClient();
-    const { error } = await supabasePublic.from("waitlist").insert({
+    // Public submission only through this validated, same-origin server function.
+    const supabaseAdmin = await loadAdminClient();
+    const { error } = await supabaseAdmin.from("waitlist").insert({
       address: data.address,
       email: data.email,
       name: data.name ?? null,
