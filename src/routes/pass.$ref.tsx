@@ -11,23 +11,27 @@ import { getBoardingPass } from "@/lib/pasallave.functions";
 
 export const Route = createFileRoute("/pass/$ref")({
   loader: ({ params }) => getBoardingPass({ data: { ref: params.ref } }),
-  head: ({ params }) => ({
-    meta: [
-      { title: `Pase de abordar ${params.ref} — PASALLAVE` },
-      {
-        name: "description",
-        content:
-          "Instrucciones para retirar y devolver la llave de tu alojamiento en el punto asociado.",
-      },
-      { property: "og:title", content: "Tu pase de abordar PASALLAVE" },
-      {
-        property: "og:description",
-        content: "Dirección del punto, horarios y códigos de acceso.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ params, loaderData }) => {
+    const context = loaderData?.pass?.key_name ?? loaderData?.pass?.kiosk_name;
+    const title = context
+      ? `Tarjeta de embarque para ${context} — PASALLAVE`
+      : "Tu tarjeta de embarque — PASALLAVE";
+    const description = context
+      ? `Instrucciones para retirar y devolver ${context} en el punto asociado.`
+      : "Instrucciones para retirar y devolver la llave de tu alojamiento en el punto asociado.";
+
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "article" },
+        { property: "og:url", content: `https://pasallave.lovable.app/pass/${params.ref}` },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   errorComponent: () => <Fallback message="No pudimos cargar el pase." />,
   notFoundComponent: () => <Fallback message="Pase no encontrado." />,
   component: BoardingPassPage,

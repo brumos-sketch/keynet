@@ -43,14 +43,16 @@ export const Route = createFileRoute("/search")({
         content:
           "Encontrá kioscos, cafés y comercios asociados a PASALLAVE para dejar y retirar las llaves de tu alquiler temporario en Argentina.",
       },
-      { property: "og:title", content: "Puntos PASALLAVE cerca tuyo" },
+      { property: "og:title", content: "Buscar puntos PASALLAVE para dejar y retirar llaves" },
       {
         property: "og:description",
         content: "Buscá el punto asociado más cercano y consultá horarios y disponibilidad.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://pasallave.lovable.app/search" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: "https://pasallave.lovable.app/search" }],
   }),
   errorComponent: () => (
     <p className="p-8 text-sm text-gray-500">No pudimos cargar los puntos.</p>
